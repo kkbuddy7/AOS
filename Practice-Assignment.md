@@ -520,9 +520,58 @@ int main(){
 
     getcwd(cwd, sizeof(cwd));
     printf("Current working directory: %s\n", cwd);
-
     close(fd);
+    return 0;
+}
+```
+---
 
+## Practice Code 11: Dynamically Create an Array in the Child and Send It to the Parent
+
+**Question:** The child process asks the user for the array size, dynamically allocates memory, accepts array elements, and sends the array to the parent process using a pipe.
+
+### Source Code
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(){
+    int fd[2], n, i;
+    pid_t pid;
+
+    pipe(fd);
+    pid = fork();
+    if(pid == 0)
+    {
+        close(fd[0]);
+        printf("Enter array size: ");
+        scanf("%d", &n);
+        int *arr = malloc(n * sizeof(int));
+        printf("Enter elements: ");
+        for(i = 0; i < n; i++)
+            scanf("%d", &arr[i]);
+        write(fd[1], &n, sizeof(n));
+        write(fd[1], arr, n * sizeof(int));
+        free(arr);
+        close(fd[1]);
+        exit(0);
+    }
+    else
+    {
+        close(fd[1]);
+        read(fd[0], &n, sizeof(n));
+        int *arr = malloc(n * sizeof(int));
+        read(fd[0], arr, n * sizeof(int));
+        printf("\nParent received array:\n");
+        for(i = 0; i < n; i++)
+            printf("%d ", arr[i]);
+        free(arr);
+        close(fd[0]);
+        wait(NULL);
+    }
     return 0;
 }
 ```
